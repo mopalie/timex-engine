@@ -1,0 +1,31 @@
+{
+  "date": "2026-09-21",
+  "now": "09:00",
+  "tz": "Asia/Shanghai",
+  "params": {
+    "sleepMinHours": 6,
+    "breakAfterMinutes": 120,
+    "lightBreakAfterMinutes": 180,
+    "breakMinutes": 15,
+    "maxBlockMinutes": 120,
+    "commuteMinutes": 30
+  },
+  "profile": {
+    "wake": "09:00",
+    "sleep": "18:00",
+    "meals": [
+      {"id": "lunch", "start": "12:00", "end": "13:00"}
+    ],
+    "peaks": [],
+    "minFreeMinutes": 60,
+    "sport": null
+  },
+  "fixed": [],
+  "tasks": [
+    {"id": "u1", "name": "block-a", "durationMin": 120, "deadline": null, "importance": "high", "category": "work", "intensity": "high", "locked": false, "explicitDeadline": false},
+    {"id": "u2", "name": "block-b", "durationMin": 120, "deadline": null, "importance": "high", "category": "work", "intensity": "high", "locked": false, "explicitDeadline": false},
+    {"id": "u3", "name": "block-c", "durationMin": 120, "deadline": null, "importance": "mid", "category": "work", "intensity": "low", "locked": false, "explicitDeadline": false},
+    {"id": "u4", "name": "block-d", "durationMin": 120, "deadline": null, "importance": "mid", "category": "study", "intensity": "low", "locked": false, "explicitDeadline": false},
+    {"id": "u5", "name": "block-e", "durationMin": 120, "deadline": null, "importance": "low", "category": "life", "intensity": "low", "locked": false, "explicitDeadline": false}
+  ]
+}

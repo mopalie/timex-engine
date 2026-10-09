@@ -1,0 +1,35 @@
+{
+  "date": "2026-09-21",
+  "now": "07:00",
+  "tz": "Asia/Shanghai",
+  "params": {
+    "sleepMinHours": 6,
+    "breakAfterMinutes": 120,
+    "lightBreakAfterMinutes": 180,
+    "breakMinutes": 15,
+    "maxBlockMinutes": 120,
+    "commuteMinutes": 30
+  },
+  "profile": {
+    "wake": "07:00",
+    "sleep": "23:00",
+    "meals": [
+      {"id": "breakfast", "start": "07:30", "end": "08:00"},
+      {"id": "lunch", "start": "12:00", "end": "13:00"},
+      {"id": "dinner", "start": "18:30", "end": "19:30"}
+    ],
+    "peaks": [
+      {"start": "07:00", "end": "12:00", "score": 3},
+      {"start": "13:00", "end": "18:00", "score": 1}
+    ],
+    "minFreeMinutes": 60,
+    "sport": null
+  },
+  "fixed": [
+    {"id": "fx-pm", "name": "sync", "start": "16:00", "durationMin": 60, "needCommute": false}
+  ],
+  "tasks": [
+    {"id": "t-high", "name": "deep-work", "durationMin": 90, "deadline": "18:00", "importance": "high", "category": "work", "intensity": "high", "locked": false, "explicitDeadline": true},
+    {"id": "t-low", "name": "admin", "durationMin": 90, "deadline": null, "importance": "low", "category": "life", "intensity": "low", "locked": false, "explicitDeadline": false}
+  ]
+}

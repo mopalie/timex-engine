@@ -202,6 +202,82 @@ func TestPreferWholeSkipsTinyHole(t *testing.T) {
 	}
 }
 
+func TestPreferWindowUsesDaytimeFirst(t *testing.T) {
+	// 10:00–12:00 空，21:00 后也空；有软窗的任务必须落白天。
+	in := Input{
+		Date: "2026-09-21",
+		Now:  "08:00",
+		TZ:   "Asia/Shanghai",
+		Params: Params{MaxBlockMinutes: 120, MinHoleMinutes: 20, BreakMinutes: 15},
+		Profile: Profile{
+			Wake: "08:00", Sleep: "23:00",
+			Meals: []Meal{
+				{ID: "lunch", Start: "12:00", End: "13:00"},
+				{ID: "dinner", Start: "18:30", End: "19:30"},
+			},
+			MinFreeMinutes: 0,
+		},
+		Fixed: []FixedEvent{
+			{ID: "busy-pm", Name: "busy", Start: "13:00", DurationMin: 330}, // 13:00–18:30
+		},
+		Tasks: []Task{
+			{ID: "coffee", Name: "coffee", DurationMin: 30, Importance: "low", Category: "life",
+				PreferStart: "09:00", PreferEnd: "17:30"},
+		},
+	}
+	r := mustSolve(t, in)
+	var start string
+	for _, it := range r.Items {
+		if it.Source == SourceTask && it.RefID == "coffee" {
+			start = it.Start
+			for _, c := range it.ConstraintIDs {
+				if c == "prefer:outside" {
+					t.Fatalf("daytime hole exists but marked outside: %+v", it)
+				}
+			}
+		}
+	}
+	if start == "" || start >= "17:30" {
+		t.Fatalf("coffee should be in daytime prefer window, got start=%s items=%+v", start, r.Items)
+	}
+}
+
+func TestPreferWindowFallsOutsideWhenFull(t *testing.T) {
+	in := Input{
+		Date: "2026-09-21",
+		Now:  "08:00",
+		TZ:   "Asia/Shanghai",
+		Params: Params{MaxBlockMinutes: 120, MinHoleMinutes: 20, BreakMinutes: 15},
+		Profile: Profile{Wake: "08:00", Sleep: "23:00", MinFreeMinutes: 0},
+		Fixed: []FixedEvent{
+			{ID: "all-day", Name: "block", Start: "08:00", DurationMin: 9*60 + 30}, // 08:00–17:30
+		},
+		Tasks: []Task{
+			{ID: "coffee", Name: "coffee", DurationMin: 30, Importance: "low", Category: "life",
+				PreferStart: "09:00", PreferEnd: "17:30"},
+		},
+	}
+	r := mustSolve(t, in)
+	found, outside := false, false
+	for _, it := range r.Items {
+		if it.Source != SourceTask || it.RefID != "coffee" {
+			continue
+		}
+		found = true
+		for _, c := range it.ConstraintIDs {
+			if c == "prefer:outside" {
+				outside = true
+			}
+		}
+		if it.Start < "17:30" {
+			t.Fatalf("expected outside window placement, got %s", it.Start)
+		}
+	}
+	if !found || !outside {
+		t.Fatalf("want coffee outside prefer window with tag, found=%v outside=%v", found, outside)
+	}
+}
+
 func TestPreferWholeFallsBackToSplit(t *testing.T) {
 	// 两段硬事把白天切成 40+40，任务 70 → 无整段，必须拆。
 	in := Input{

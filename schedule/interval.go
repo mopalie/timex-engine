@@ -92,3 +92,14 @@ func overlap(a, b Interval) bool {
 func clipAfter(A []Interval, from int) []Interval {
 	return Subtract(A, []Interval{{Start: from, End: minutesPerDay + minutesPerDay}})
 }
+
+// clipToWindow keeps the half-open intersection of A with [lo, hi).
+func clipToWindow(A []Interval, lo, hi int) []Interval {
+	if hi <= lo {
+		return nil
+	}
+	return Subtract(A, []Interval{
+		{Start: 0, End: lo},
+		{Start: hi, End: minutesPerDay + minutesPerDay},
+	})
+}

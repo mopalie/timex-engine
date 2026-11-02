@@ -77,6 +77,9 @@ type Task struct {
 	Intensity        string  `json:"intensity"`
 	Locked           bool    `json:"locked"`
 	ExplicitDeadline bool    `json:"explicitDeadline"`
+	// PreferStart/PreferEnd：半开软窗 [PreferStart, PreferEnd)；缺省则不限。
+	PreferStart string `json:"preferStart,omitempty"`
+	PreferEnd   string `json:"preferEnd,omitempty"`
 }
 
 type Result struct {

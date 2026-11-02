@@ -13,7 +13,9 @@ type parsedFixed struct {
 
 type parsedTask struct {
 	Task
-	deadline *int
+	deadline             *int
+	preferStart, preferEnd int // 0,0 = 无软窗；半开 [preferStart, preferEnd)
+	hasPrefer              bool
 }
 
 type parsedMeal struct {
@@ -207,6 +209,23 @@ func parseInput(in Input) (parsedInput, error) {
 				return parsedInput{}, err
 			}
 			pt.deadline = &d
+		}
+		if t.PreferStart != "" || t.PreferEnd != "" {
+			if t.PreferStart == "" || t.PreferEnd == "" {
+				return parsedInput{}, fmt.Errorf("task %s preferStart/preferEnd must both be set", t.ID)
+			}
+			ps, err := ParseClock(t.PreferStart)
+			if err != nil {
+				return parsedInput{}, err
+			}
+			pe, err := ParseClock(t.PreferEnd)
+			if err != nil {
+				return parsedInput{}, err
+			}
+			if pe <= ps {
+				return parsedInput{}, fmt.Errorf("task %s preferEnd is not after preferStart", t.ID)
+			}
+			pt.preferStart, pt.preferEnd, pt.hasPrefer = ps, pe, true
 		}
 		out.tasks = append(out.tasks, pt)
 	}
@@ -444,29 +463,50 @@ func placeTasks(A []Interval, tasks []parsedTask, params Params, peaks []parsedP
 		if t.deadline != nil {
 			workA = clipAfter(cur, *t.deadline)
 		}
+		preferA := workA
+		if t.hasPrefer {
+			preferA = clipToWindow(workA, t.preferStart, t.preferEnd)
+		}
 		remaining := t.DurationMin
 		var chunks []Interval
-		for remaining > 0 {
-			need := remaining
-			if need > params.MaxBlockMinutes {
-				need = params.MaxBlockMinutes
+		var outside []bool
+		// 先在软窗内排；排不下的剩余再落到全日 workA，并标记 prefer:outside。
+		placePhase := func(pool []Interval, markOutside bool) {
+			for remaining > 0 {
+				need := remaining
+				if need > params.MaxBlockMinutes {
+					need = params.MaxBlockMinutes
+				}
+				slot, ok := leftmostFit(pool, need, params.MinHoleMinutes)
+				if !ok {
+					slot, ok = leftmostTake(pool, need, params.MaxBlockMinutes)
+				}
+				if !ok {
+					return
+				}
+				chunks = append(chunks, slot)
+				outside = append(outside, markOutside)
+				cur = Subtract(cur, []Interval{slot})
+				workA = Subtract(workA, []Interval{slot})
+				preferA = Subtract(preferA, []Interval{slot})
+				pool = Subtract(pool, []Interval{slot})
+				remaining -= slot.Len()
 			}
-			// 能整段就整段：先找能放下 need 的最早空档（忽略碎洞）。
-			slot, ok := leftmostFit(workA, need, params.MinHoleMinutes)
-			if !ok {
-				// 没有整段空档才允许拆：从左填，碎洞也可用。
-				slot, ok = leftmostTake(workA, need, params.MaxBlockMinutes)
+		}
+		if t.hasPrefer {
+			placePhase(preferA, false)
+			if remaining > 0 {
+				placePhase(workA, true)
 			}
-			if !ok {
-				break
-			}
-			chunks = append(chunks, slot)
-			cur = Subtract(cur, []Interval{slot})
-			workA = Subtract(workA, []Interval{slot})
-			remaining -= slot.Len()
+		} else {
+			placePhase(workA, false)
 		}
 		n := len(chunks)
 		for i, ch := range chunks {
+			ids := taskConstraints(t, ch.Start, peaks)
+			if outside[i] {
+				ids = append(ids, "prefer:outside")
+			}
 			out = append(out, placed{
 				source:        SourceTask,
 				refID:         t.ID,
@@ -475,7 +515,7 @@ func placeTasks(A []Interval, tasks []parsedTask, params Params, peaks []parsedP
 				blockIndex:    i + 1,
 				blockCount:    n,
 				reasonTag:     taskReason(t),
-				constraintIDs: taskConstraints(t, ch.Start, peaks),
+				constraintIDs: ids,
 			})
 		}
 	}

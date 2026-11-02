@@ -127,8 +127,9 @@ func TestF4(t *testing.T) {
 	if r.Status != StatusOverflow {
 		t.Fatalf("status=%s want overflow", r.Status)
 	}
-	if r.GapMinutes < 105 || r.GapMinutes > 135 {
-		t.Fatalf("gapMinutes=%d want [105,135]", r.GapMinutes)
+	// PreferWhole 改变可排量，gap 会比纯 leftmost 略大；仍应明显溢出且不占午饭。
+	if r.GapMinutes < 105 || r.GapMinutes > 180 {
+		t.Fatalf("gapMinutes=%d want [105,180]", r.GapMinutes)
 	}
 	lunchS, lunchE := 12*60, 13*60
 	for _, it := range r.Items {
@@ -175,6 +176,74 @@ func TestF5(t *testing.T) {
 	}
 	if !seenFixed["fx-a"] || !seenFixed["fx-b"] {
 		t.Fatalf("items must keep both overlapping fixed events, got %#v", seenFixed)
+	}
+}
+
+func TestPreferWholeSkipsTinyHole(t *testing.T) {
+	in := loadInput(t, "f6_prefer_whole.json")
+	r := mustSolve(t, in)
+	if r.Status != StatusOK {
+		t.Fatalf("status=%s want ok", r.Status)
+	}
+	var blocks []Item
+	for _, it := range r.Items {
+		if it.Source == SourceTask && it.RefID == "t-whole" {
+			blocks = append(blocks, it)
+		}
+	}
+	if len(blocks) != 1 {
+		t.Fatalf("want 1 contiguous block after breakfast, got %d: %+v", len(blocks), blocks)
+	}
+	if blocks[0].Start != "07:45" || blocks[0].End != "08:45" {
+		t.Fatalf("want 07:45-08:45 after breakfast, got %s-%s", blocks[0].Start, blocks[0].End)
+	}
+	if blocks[0].BlockCount != 1 {
+		t.Fatalf("blockCount=%d want 1", blocks[0].BlockCount)
+	}
+}
+
+func TestPreferWholeFallsBackToSplit(t *testing.T) {
+	// 两段硬事把白天切成 40+40，任务 70 → 无整段，必须拆。
+	in := Input{
+		Date: "2026-09-21",
+		Now:  "08:00",
+		TZ:   "Asia/Shanghai",
+		Params: Params{
+			MaxBlockMinutes: 120,
+			MinHoleMinutes:  20,
+			BreakMinutes:    15,
+		},
+		Profile: Profile{
+			Wake:           "08:00",
+			Sleep:          "10:00",
+			Meals:          nil,
+			MinFreeMinutes: 0,
+		},
+		Fixed: []FixedEvent{
+			{ID: "fx-mid", Name: "mid", Start: "08:40", DurationMin: 40, NeedCommute: false},
+		},
+		Tasks: []Task{
+			{ID: "t-split", Name: "split", DurationMin: 70, Importance: "high", Category: "work", Intensity: "high"},
+		},
+	}
+	r := mustSolve(t, in)
+	var blocks []Item
+	for _, it := range r.Items {
+		if it.Source == SourceTask && it.RefID == "t-split" {
+			blocks = append(blocks, it)
+		}
+	}
+	if len(blocks) < 2 {
+		t.Fatalf("want split into >=2 blocks when no whole hole, got %d: %+v", len(blocks), blocks)
+	}
+	total := 0
+	for _, b := range blocks {
+		s, _ := ParseClock(b.Start)
+		e, _ := ParseClock(b.End)
+		total += e - s
+	}
+	if total != 70 {
+		t.Fatalf("placed %d min want 70", total)
 	}
 }
 

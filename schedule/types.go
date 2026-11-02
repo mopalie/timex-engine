@@ -28,6 +28,9 @@ type Params struct {
 	BreakMinutes           int `json:"breakMinutes"`
 	MaxBlockMinutes        int `json:"maxBlockMinutes"`
 	CommuteMinutes         int `json:"commuteMinutes"`
+	// MinHoleMinutes: PreferWhole 忽略比这更碎的空档，避免早餐前 15 分钟开新段。
+	// 拆段回退时仍可用碎洞，以免永远排不下。0 表示用默认值。
+	MinHoleMinutes int `json:"minHoleMinutes"`
 }
 
 type Profile struct {
@@ -104,6 +107,7 @@ func defaultParams() Params {
 		BreakMinutes:           15,
 		MaxBlockMinutes:        120,
 		CommuteMinutes:         30,
+		MinHoleMinutes:         20,
 	}
 }
 
@@ -126,6 +130,9 @@ func applyParamDefaults(p Params) Params {
 	}
 	if p.CommuteMinutes == 0 {
 		p.CommuteMinutes = d.CommuteMinutes
+	}
+	if p.MinHoleMinutes == 0 {
+		p.MinHoleMinutes = d.MinHoleMinutes
 	}
 	return p
 }

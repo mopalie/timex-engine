@@ -451,7 +451,12 @@ func placeTasks(A []Interval, tasks []parsedTask, params Params, peaks []parsedP
 			if need > params.MaxBlockMinutes {
 				need = params.MaxBlockMinutes
 			}
-			slot, ok := leftmostTake(workA, need, params.MaxBlockMinutes)
+			// 能整段就整段：先找能放下 need 的最早空档（忽略碎洞）。
+			slot, ok := leftmostFit(workA, need, params.MinHoleMinutes)
+			if !ok {
+				// 没有整段空档才允许拆：从左填，碎洞也可用。
+				slot, ok = leftmostTake(workA, need, params.MaxBlockMinutes)
+			}
 			if !ok {
 				break
 			}
@@ -477,8 +482,27 @@ func placeTasks(A []Interval, tasks []parsedTask, params Params, peaks []parsedP
 	return out
 }
 
+// leftmostFit 找能完整放下 need 的最早空档；Len < minHole 的碎洞跳过（不新开段）。
+func leftmostFit(A []Interval, need, minHole int) (Interval, bool) {
+	if need <= 0 {
+		return Interval{}, false
+	}
+	A = Merge(A)
+	for _, iv := range A {
+		n := iv.Len()
+		if n < minHole {
+			continue
+		}
+		if n < need {
+			continue
+		}
+		return Interval{Start: iv.Start, End: iv.Start + need}, true
+	}
+	return Interval{}, false
+}
+
 // leftmostTake occupies the earliest remaining fragment, up to need and maxBlock.
-// Slot rule (locked): fill from the left; split when the earliest hole is smaller than need.
+// Used only when no whole hole fits (split fallback). Tiny holes are allowed here.
 func leftmostTake(A []Interval, need, maxBlock int) (Interval, bool) {
 	if need <= 0 || maxBlock <= 0 {
 		return Interval{}, false

@@ -1,0 +1,28 @@
+{
+  "date": "2026-09-21",
+  "now": "07:00",
+  "tz": "Asia/Shanghai",
+  "params": {
+    "sleepMinHours": 6,
+    "breakAfterMinutes": 120,
+    "lightBreakAfterMinutes": 180,
+    "breakMinutes": 15,
+    "maxBlockMinutes": 120,
+    "commuteMinutes": 30,
+    "minHoleMinutes": 20
+  },
+  "profile": {
+    "wake": "07:00",
+    "sleep": "12:00",
+    "meals": [
+      {"id": "breakfast", "start": "07:15", "end": "07:45"}
+    ],
+    "peaks": [],
+    "minFreeMinutes": 30,
+    "sport": null
+  },
+  "fixed": [],
+  "tasks": [
+    {"id": "t-whole", "name": "focus", "durationMin": 60, "deadline": null, "importance": "high", "category": "work", "intensity": "high", "locked": false, "explicitDeadline": false}
+  ]
+}

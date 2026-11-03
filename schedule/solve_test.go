@@ -203,11 +203,11 @@ func TestPreferWholeSkipsTinyHole(t *testing.T) {
 }
 
 func TestPreferWindowUsesDaytimeFirst(t *testing.T) {
-	// 10:00–12:00 空，21:00 后也空；有软窗的任务必须落白天。
+	// 08:00–09:00 在窗外且空着，09:00–12:00 窗内有洞，晚上也空；任务必须落在窗内。
 	in := Input{
-		Date: "2026-09-21",
-		Now:  "08:00",
-		TZ:   "Asia/Shanghai",
+		Date:   "2026-09-21",
+		Now:    "08:00",
+		TZ:     "Asia/Shanghai",
 		Params: Params{MaxBlockMinutes: 120, MinHoleMinutes: 20, BreakMinutes: 15},
 		Profile: Profile{
 			Wake: "08:00", Sleep: "23:00",
@@ -237,17 +237,18 @@ func TestPreferWindowUsesDaytimeFirst(t *testing.T) {
 			}
 		}
 	}
-	if start == "" || start >= "17:30" {
-		t.Fatalf("coffee should be in daytime prefer window, got start=%s items=%+v", start, r.Items)
+	// 08:00–09:00 在窗外且空着；窗内 09:00–12:00 有洞，任务必须落在洞里。
+	if start < "09:00" || start >= "12:00" {
+		t.Fatalf("window hole 09:00–12:00 should take the task, got start=%s items=%+v", start, r.Items)
 	}
 }
 
 func TestPreferWindowFallsOutsideWhenFull(t *testing.T) {
 	in := Input{
-		Date: "2026-09-21",
-		Now:  "08:00",
-		TZ:   "Asia/Shanghai",
-		Params: Params{MaxBlockMinutes: 120, MinHoleMinutes: 20, BreakMinutes: 15},
+		Date:    "2026-09-21",
+		Now:     "08:00",
+		TZ:      "Asia/Shanghai",
+		Params:  Params{MaxBlockMinutes: 120, MinHoleMinutes: 20, BreakMinutes: 15},
 		Profile: Profile{Wake: "08:00", Sleep: "23:00", MinFreeMinutes: 0},
 		Fixed: []FixedEvent{
 			{ID: "all-day", Name: "block", Start: "08:00", DurationMin: 9*60 + 30}, // 08:00–17:30
